@@ -28,7 +28,7 @@ public static class Processes
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine(error.Message);
+            await Console.Error.WriteLineAsync(error.Message);
             return 1;
         }
     }
@@ -194,7 +194,7 @@ public sealed class CaptureServer : IAsyncDisposable
         Process? process = null,
         string? directory = null)
     {
-        Url = url;
+        this.Url = url;
         this.listener = listener;
         this.process = process;
         if (listener is not null)
@@ -444,7 +444,7 @@ public sealed class CaptureServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        stopped.Cancel();
+        await stopped.CancelAsync();
         listener?.Close();
         if (process is not null)
         {

@@ -50,23 +50,29 @@ public static class CaptureEngine
             }
         }
 
-        if (options.ReuseScreenshots && config.Capture is not null)
+        switch (options.ReuseScreenshots)
         {
-            foreach (string theme in Themes)
-            {
-                string savedImage = Paths.Within(
-                    config.Root,
-                    Path.Combine(config.OutputDirectory, $"captures/overview-{theme}.png"));
-                _ = ReadImage(savedImage);
-            }
-        }
+            case true when config.Capture is not null:
+                {
+                    foreach (string theme in Themes)
+                    {
+                        string savedImage = Paths.Within(
+                            config.Root,
+                            Path.Combine(config.OutputDirectory, $"captures/overview-{theme}.png"));
+                        _ = ReadImage(savedImage);
+                    }
 
-        if (!options.ReuseScreenshots && config.Capture?.Type == "image")
-        {
-            foreach (string theme in Themes)
-            {
-                _ = ReadImage(Paths.Within(config.Root, config.Capture.Images![theme]));
-            }
+                    break;
+                }
+            case false when config.Capture?.Type == "image":
+                {
+                    foreach (string theme in Themes)
+                    {
+                        _ = ReadImage(Paths.Within(config.Root, config.Capture.Images![theme]));
+                    }
+
+                    break;
+                }
         }
 
         if (config.Quartz is not null)

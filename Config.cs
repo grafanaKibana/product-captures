@@ -7,22 +7,22 @@ namespace ProductCaptures;
 
 public sealed class Config
 {
-    public string Name { get; set; } = "";
+    public string Name { get; init; } = "";
     public string Subtitle { get; set; } = "";
-    public string Output { get; set; } = "docs/assets/product-captures";
-    public Appearance Appearance { get; set; } = new();
+    public string Output { get; init; } = "docs/assets/product-captures";
+    public Appearance Appearance { get; init; } = new();
     public Capture? Capture { get; set; } = new();
     public JsonElement? Build
     {
-        get; set;
+        get; init;
     }
     public Server? Server
     {
-        get; set;
+        get; init;
     }
     public Quartz? Quartz
     {
-        get; set;
+        get; init;
     }
 
     [JsonIgnore]
@@ -35,7 +35,7 @@ public sealed class Config
     public string ConfigHash { get; set; } = "";
 
     [JsonIgnore]
-    public string OutputDirectory => Paths.Within(Root, Output);
+    public string OutputDirectory => Paths.Within(this.Root, this.Output);
 
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -88,18 +88,18 @@ public sealed class Config
     {
         if (!json.TryGetProperty("subtitle", out _))
         {
-            Subtitle = DefaultSubtitle();
+            this.Subtitle = DefaultSubtitle();
         }
 
-        if (Appearance is not null)
+        if (this.Appearance is not null)
         {
-            Appearance.Layout ??= Quartz is not null || UsesPluginLayout()
+            this.Appearance.Layout ??= this.Quartz is not null || UsesPluginLayout()
                 ? "column"
                 : "top";
             if (!json.TryGetProperty("appearance", out JsonElement appearance)
                 || !appearance.TryGetProperty("height", out _))
             {
-                Appearance.Height = Appearance.Layout switch
+                this.Appearance.Height = this.Appearance.Layout switch
                 {
                     "column" or "horizontal" => 900,
                     "centered" => 1200,
@@ -108,28 +108,28 @@ public sealed class Config
             }
         }
 
-        if (Capture is not null
-            && (Quartz is not null || Capture.Type == "obsidian")
+        if (this.Capture is not null
+            && (this.Quartz is not null || this.Capture.Type == "obsidian")
             && UsesDefaultViewportHeight(json))
         {
-            Capture.Viewport.Height = 1000;
+            this.Capture.Viewport.Height = 1000;
         }
     }
 
     private string DefaultSubtitle()
     {
-        if (Quartz is not null)
+        if (this.Quartz is not null)
         {
             return "for Quartz";
         }
 
-        return Capture?.Type == "obsidian" ? "for Obsidian" : "";
+        return this.Capture?.Type == "obsidian" ? "for Obsidian" : "";
     }
 
     private bool UsesPluginLayout() =>
-        Capture?.Type == "obsidian"
-        || Subtitle.Contains("Obsidian", StringComparison.OrdinalIgnoreCase)
-        || Subtitle.Contains("Quartz", StringComparison.OrdinalIgnoreCase);
+        this.Capture?.Type == "obsidian"
+        || this.Subtitle.Contains("Obsidian", StringComparison.OrdinalIgnoreCase)
+        || this.Subtitle.Contains("Quartz", StringComparison.OrdinalIgnoreCase);
 
     private static bool UsesDefaultViewportHeight(JsonElement json) =>
         !json.TryGetProperty("capture", out JsonElement capture)
@@ -163,32 +163,32 @@ public sealed class Config
 
     public void Validate()
     {
-        if (Subtitle is null || Output is null)
+        if (this.Subtitle is null || this.Output is null)
         {
             throw new ArgumentException("subtitle and output cannot be null");
         }
 
-        if (string.IsNullOrWhiteSpace(Name))
+        if (string.IsNullOrWhiteSpace(this.Name))
         {
             throw new ArgumentException("name is required");
         }
 
-        _ = OutputDirectory;
-        if (Appearance is null)
+        _ = this.OutputDirectory;
+        if (this.Appearance is null)
         {
             throw new ArgumentException("appearance must be an object");
         }
 
         ValidateAppearance();
         ValidateCapture();
-        if (Quartz is not null)
+        if (this.Quartz is not null)
         {
             QuartzHost.Validate(this);
         }
 
-        if (Build is { } build)
+        if (this.Build is { } build)
         {
-            _ = BuildCommand.Parse(build, Root);
+            _ = BuildCommand.Parse(build, this.Root);
         }
 
         ValidateServer();
@@ -196,26 +196,26 @@ public sealed class Config
 
     private void ValidateAppearance()
     {
-        Appearance.Layout ??= UsesPluginLayout() ? "column" : "top";
-        if (Appearance.Layout is not ("column" or "horizontal" or "centered" or "top"))
+        this.Appearance.Layout ??= UsesPluginLayout() ? "column" : "top";
+        if (this.Appearance.Layout is not ("column" or "horizontal" or "centered" or "top"))
         {
             throw new ArgumentException("Unknown appearance.layout");
         }
 
-        if (Appearance.Width is < 1 or > 8192
-            || Appearance.Height is < 1 or > 8192)
+        if (this.Appearance.Width is < 1 or > 8192
+            || this.Appearance.Height is < 1 or > 8192)
         {
             throw new ArgumentException("Invalid artwork dimensions");
         }
 
         string?[] colors =
         [
-            Appearance.Background,
-            Appearance.DarkBackground,
-            Appearance.Tint,
-            Appearance.Shade,
-            Appearance.Glow,
-            Appearance.Ink
+            this.Appearance.Background,
+            this.Appearance.DarkBackground,
+            this.Appearance.Tint,
+            this.Appearance.Shade,
+            this.Appearance.Glow,
+            this.Appearance.Ink
         ];
         foreach (string? color in colors)
         {
@@ -226,22 +226,22 @@ public sealed class Config
             }
         }
 
-        if (Appearance.Background is null
-            || Appearance.ImageFit is not ("crop" or "contain")
-            || !double.IsFinite(Appearance.ImageZoom)
-            || Appearance.ImageZoom is <= 0 or > 10
-            || !double.IsFinite(Appearance.ImageOffsetX))
+        if (this.Appearance.Background is null
+            || this.Appearance.ImageFit is not ("crop" or "contain")
+            || !double.IsFinite(this.Appearance.ImageZoom)
+            || this.Appearance.ImageZoom is <= 0 or > 10
+            || !double.IsFinite(this.Appearance.ImageOffsetX))
         {
             throw new ArgumentException("Invalid appearance image settings");
         }
 
         double?[] fractions =
         [
-            Appearance.FrameHeight,
-            Appearance.EdgeBleed,
-            Appearance.FadeStart,
-            Appearance.FadeEnd,
-            Appearance.BlurStart
+            this.Appearance.FrameHeight,
+            this.Appearance.EdgeBleed,
+            this.Appearance.FadeStart,
+            this.Appearance.FadeEnd,
+            this.Appearance.BlurStart
         ];
         foreach (double? fraction in fractions)
         {
@@ -252,12 +252,12 @@ public sealed class Config
             }
         }
 
-        if ((Appearance.FadeStart ?? .67) > (Appearance.FadeEnd ?? 1))
+        if ((this.Appearance.FadeStart ?? .67) > (this.Appearance.FadeEnd ?? 1))
         {
             throw new ArgumentException("fadeStart must not exceed fadeEnd");
         }
 
-        if (Appearance.BackdropPosition is not (null or "left" or "center" or "right"))
+        if (this.Appearance.BackdropPosition is not (null or "left" or "center" or "right"))
         {
             throw new ArgumentException("backdropPosition must be left, center or right");
         }
@@ -265,7 +265,7 @@ public sealed class Config
 
     private void ValidateCapture()
     {
-        if (Capture is not { } capture)
+        if (this.Capture is not { } capture)
         {
             return;
         }
@@ -301,8 +301,8 @@ public sealed class Config
 
         ValidateStorage(capture);
         ValidateActions(capture);
-        Paths.Within(Root, capture.Vault);
-        Paths.Within(Root, capture.PluginDir, true);
+        Paths.Within(this.Root, capture.Vault);
+        Paths.Within(this.Root, capture.PluginDir, true);
     }
 
     private static bool IsCaptureUrl(string? url)
@@ -336,7 +336,7 @@ public sealed class Config
                 throw new ArgumentException($"Missing {theme} image");
             }
 
-            Paths.Within(Root, file);
+            Paths.Within(this.Root, file);
         }
     }
 
@@ -379,7 +379,7 @@ public sealed class Config
 
     private void ValidateServer()
     {
-        if (Server is not { } server)
+        if (this.Server is not { } server)
         {
             return;
         }
@@ -391,7 +391,7 @@ public sealed class Config
 
         if (server.Directory is { } directory)
         {
-            Paths.Within(Root, directory, true);
+            Paths.Within(this.Root, directory, true);
         }
 
         if (server.Port is < 1 or > 65535 || server.TimeoutMs < 1)
@@ -424,35 +424,35 @@ public sealed class Appearance
     {
         get; set;
     }
-    public int Width { get; set; } = 1600;
+    public int Width { get; init; } = 1600;
     public int Height { get; set; } = 1100;
-    public string Background { get; set; } = "#fcfcfb";
+    public string Background { get; init; } = "#fcfcfb";
     public string? DarkBackground
     {
-        get; set;
+        get; init;
     }
     public string? Tint
     {
-        get; set;
+        get; init;
     }
     public string? Shade
     {
-        get; set;
+        get; init;
     }
     public string? Glow
     {
-        get; set;
+        get; init;
     }
     public string? Ink
     {
-        get; set;
+        get; init;
     }
-    public double ImageZoom { get; set; } = 1;
+    public double ImageZoom { get; init; } = 1;
     public double ImageOffsetX
     {
-        get; set;
+        get; init;
     }
-    public string ImageFit { get; set; } = "crop";
+    public string ImageFit { get; init; } = "crop";
     public double? FrameHeight
     {
         get; set;
@@ -460,15 +460,15 @@ public sealed class Appearance
     public double EdgeBleed { get; set; } = 0.06;
     public double? FadeStart
     {
-        get; set;
+        get; init;
     }
     public double? FadeEnd
     {
-        get; set;
+        get; init;
     }
     public double? BlurStart
     {
-        get; set;
+        get; init;
     }
     public string? BackdropPosition
     {
@@ -478,7 +478,7 @@ public sealed class Appearance
 
 public sealed class Capture
 {
-    public string Type { get; set; } = "web";
+    public string Type { get; init; } = "web";
     public string Url { get; set; } = "/";
     public Viewport Viewport { get; set; } = new();
     public string? Ready

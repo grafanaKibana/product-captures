@@ -28,7 +28,7 @@ public static class Program
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine(error.Message);
+            await Console.Error.WriteLineAsync(error.Message);
             return 1;
         }
     }
